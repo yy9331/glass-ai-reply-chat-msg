@@ -10,9 +10,19 @@ class GeminiProvider {
         }
 
         try {
+            console.log('[GeminiProvider] Environment variables:', {
+                HTTPS_PROXY: process.env.HTTPS_PROXY,
+                HTTP_PROXY: process.env.HTTP_PROXY,
+                https_proxy: process.env.https_proxy,
+                http_proxy: process.env.http_proxy
+            });
+            
             const validationUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${key}`;
+            const agent = process.env.HTTPS_PROXY ? new HttpsProxyAgent(process.env.HTTPS_PROXY) : undefined;
+            console.log('[GeminiProvider] Using agent:', agent ? 'Yes' : 'No');
+            
             const response = await fetch(validationUrl, {
-                agent: process.env.HTTPS_PROXY ? new HttpsProxyAgent(process.env.HTTPS_PROXY) : undefined
+                agent: agent
             });
 
             if (response.ok) {

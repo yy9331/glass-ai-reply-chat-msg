@@ -28,11 +28,15 @@ const sessionRepository = require('./features/common/repositories/session');
 const modelStateService = require('./features/common/services/modelStateService');
 const featureBridge = require('./bridge/featureBridge');
 const windowBridge = require('./bridge/windowBridge');
+const UnreadMessageService = require('./features/unreadMessages/unreadMessageService');
 
 // Global variables
 const eventBridge = new EventEmitter();
 let WEB_PORT = 3000;
 let isShuttingDown = false; // Flag to prevent infinite shutdown loop
+
+// Initialize services
+let unreadMessageService = null;
 
 //////// after_modelStateService ////////
 global.modelStateService = modelStateService;
@@ -216,6 +220,11 @@ app.whenReady().then(async () => {
         windowBridge.initialize();
         setupWebDataHandlers();
 
+        // Initialize unread message service
+        unreadMessageService = new UnreadMessageService();
+        setupUnreadMessageHandlers();
+        console.log('[index.js] Unread message service initialized');
+
         // Initialize Ollama models in database
         await ollamaModelRepository.initializeDefaultModels();
 
@@ -342,6 +351,50 @@ app.on('activate', () => {
         createWindows();
     }
 });
+
+function setupUnreadMessageHandlers() {
+    // Handle unread messages IPC
+    ipcMain.handle('unread-messages:get', async () => {
+        if (!unreadMessageService) return [];
+        return unreadMessageService.getUnreadMessages();
+    });
+
+    ipcMain.handle('unread-messages:mark-replied', async (event, contactId) => {
+        if (!unreadMessageService) return 0;
+        return await unreadMessageService.markAsReplied(contactId);
+    });
+
+    ipcMain.handle('unread-messages:generate-suggestion', async (event, contactId, contactName, latestMessage) => {
+        if (!unreadMessageService) return [];
+        return await unreadMessageService.generateReplySuggestion(contactId, contactName, latestMessage);
+    });
+
+    ipcMain.handle('unread-messages:get-stats', async () => {
+        if (!unreadMessageService) return null;
+        return await unreadMessageService.getMessageStats();
+    });
+
+    // Forward events to renderer
+    if (unreadMessageService) {
+        unreadMessageService.on('unreadMessagesUpdated', (messages) => {
+            const { windowPool } = require('./window/windowManager');
+            windowPool.forEach(window => {
+                if (window && !window.isDestroyed()) {
+                    window.webContents.send('unread-messages:updated', messages);
+                }
+            });
+        });
+
+        unreadMessageService.on('messagesMarkedAsReplied', (data) => {
+            const { windowPool } = require('./window/windowManager');
+            windowPool.forEach(window => {
+                if (window && !window.isDestroyed()) {
+                    window.webContents.send('unread-messages:marked-replied', data);
+                }
+            });
+        });
+    }
+}
 
 function setupWebDataHandlers() {
     const sessionRepository = require('./features/common/repositories/session');

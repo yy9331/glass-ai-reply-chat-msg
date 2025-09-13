@@ -49,6 +49,49 @@ const LATEST_SCHEMA = {
     },
     summaries: {
         columns: [
+            { name: 'id', type: 'TEXT PRIMARY KEY' },
+            { name: 'session_id', type: 'TEXT NOT NULL' },
+            { name: 'content', type: 'TEXT' },
+            { name: 'created_at', type: 'INTEGER' },
+            { name: 'sync_state', type: 'TEXT DEFAULT \'clean\'' }
+        ]
+    },
+    contacts: {
+        columns: [
+            { name: 'id', type: 'TEXT PRIMARY KEY' },
+            { name: 'uid', type: 'TEXT NOT NULL' },
+            { name: 'platform', type: 'TEXT NOT NULL' }, // wechat, discord, slack, etc.
+            { name: 'contact_name', type: 'TEXT NOT NULL' },
+            { name: 'contact_id', type: 'TEXT' }, // unique identifier on the platform
+            { name: 'last_message_time', type: 'INTEGER' },
+            { name: 'last_reply_time', type: 'INTEGER' },
+            { name: 'total_messages', type: 'INTEGER DEFAULT 0' },
+            { name: 'priority_level', type: 'INTEGER DEFAULT 1' }, // 1=normal, 2=important, 3=urgent
+            { name: 'relationship_context', type: 'TEXT' }, // family, friend, colleague, etc.
+            { name: 'conversation_topics', type: 'TEXT' }, // JSON array of topics
+            { name: 'created_at', type: 'INTEGER' },
+            { name: 'updated_at', type: 'INTEGER' },
+            { name: 'sync_state', type: 'TEXT DEFAULT \'clean\'' }
+        ]
+    },
+    messages: {
+        columns: [
+            { name: 'id', type: 'TEXT PRIMARY KEY' },
+            { name: 'contact_id', type: 'TEXT NOT NULL' },
+            { name: 'platform', type: 'TEXT NOT NULL' },
+            { name: 'sender', type: 'TEXT NOT NULL' },
+            { name: 'message_content', type: 'TEXT NOT NULL' },
+            { name: 'message_time', type: 'INTEGER NOT NULL' },
+            { name: 'is_replied', type: 'INTEGER DEFAULT 0' }, // 0=unread, 1=replied
+            { name: 'reply_time', type: 'INTEGER' },
+            { name: 'urgency_level', type: 'INTEGER DEFAULT 1' }, // 1=normal, 2=urgent, 3=critical
+            { name: 'message_type', type: 'TEXT' }, // text, image, file, etc.
+            { name: 'created_at', type: 'INTEGER' },
+            { name: 'sync_state', type: 'TEXT DEFAULT \'clean\'' }
+        ]
+    },
+    message_priorities: {
+        columns: [
             { name: 'session_id', type: 'TEXT PRIMARY KEY' },
             { name: 'generated_at', type: 'INTEGER' },
             { name: 'model', type: 'TEXT' },
