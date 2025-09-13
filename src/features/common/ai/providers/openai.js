@@ -3,6 +3,8 @@ const WebSocket = require('ws');
 const { Portkey } = require('portkey-ai');
 const { Readable } = require('stream');
 const { getProviderForModel } = require('../factory.js');
+const { HttpsProxyAgent } = require('https-proxy-agent');
+const fetch = require('node-fetch');
 
 
 class OpenAIProvider {
@@ -13,7 +15,8 @@ class OpenAIProvider {
 
         try {
             const response = await fetch('https://api.openai.com/v1/models', {
-                headers: { 'Authorization': `Bearer ${key}` }
+                headers: { 'Authorization': `Bearer ${key}` },
+                agent: process.env.HTTPS_PROXY ? new HttpsProxyAgent(process.env.HTTPS_PROXY) : undefined
             });
 
             if (response.ok) {

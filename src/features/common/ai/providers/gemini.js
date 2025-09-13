@@ -1,5 +1,7 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai")
 const { GoogleGenAI } = require("@google/genai")
+const { HttpsProxyAgent } = require('https-proxy-agent')
+const fetch = require('node-fetch')
 
 class GeminiProvider {
     static async validateApiKey(key) {
@@ -9,7 +11,9 @@ class GeminiProvider {
 
         try {
             const validationUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${key}`;
-            const response = await fetch(validationUrl);
+            const response = await fetch(validationUrl, {
+                agent: process.env.HTTPS_PROXY ? new HttpsProxyAgent(process.env.HTTPS_PROXY) : undefined
+            });
 
             if (response.ok) {
                 return { success: true };

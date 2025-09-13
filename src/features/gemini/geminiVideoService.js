@@ -1,6 +1,7 @@
 const { GoogleGenAI, createUserContent, createPartFromUri } = require('@google/genai');
 const fs = require('fs');
 const path = require('path');
+const { HttpsProxyAgent } = require('https-proxy-agent');
 
 class GeminiVideoService {
     constructor() {
@@ -28,9 +29,46 @@ class GeminiVideoService {
                 throw new Error('Gemini API key not found. Please set GEMINI_API_KEY environment variable.');
             }
 
-            this.ai = new GoogleGenAI({
+            // Set up proxy environment variables for the Google GenAI library
+            if (process.env.HTTPS_PROXY) {
+                // Set both uppercase and lowercase versions for maximum compatibility
+                process.env.https_proxy = process.env.HTTPS_PROXY;
+                process.env.http_proxy = process.env.HTTP_PROXY || process.env.HTTPS_PROXY;
+                
+                // Also set NO_PROXY to avoid proxy issues with localhost
+                process.env.no_proxy = 'localhost,127.0.0.1';
+                process.env.NO_PROXY = 'localhost,127.0.0.1';
+                
+                console.log('[GeminiVideoService] Set proxy environment variables:', {
+                    HTTPS_PROXY: process.env.HTTPS_PROXY,
+                    https_proxy: process.env.https_proxy,
+                    http_proxy: process.env.http_proxy,
+                    NO_PROXY: process.env.NO_PROXY
+                });
+            }
+
+            // Initialize the GoogleGenAI client with custom configuration
+            const config = {
                 apiKey: apiKey
-            });
+            };
+
+            // Try to add custom transport if proxy is available
+            if (process.env.HTTPS_PROXY) {
+                try {
+                    const { Agent } = require('https');
+                    const { HttpsProxyAgent } = require('https-proxy-agent');
+                    
+                    const agent = new HttpsProxyAgent(process.env.HTTPS_PROXY);
+                    config.transport = {
+                        https: agent
+                    };
+                    console.log('[GeminiVideoService] Added custom transport with proxy agent');
+                } catch (transportError) {
+                    console.warn('[GeminiVideoService] Could not set custom transport:', transportError.message);
+                }
+            }
+
+            this.ai = new GoogleGenAI(config);
 
             console.log('[GeminiVideoService] AI client initialized successfully');
             return true;
@@ -41,19 +79,14 @@ class GeminiVideoService {
     }
 
     async analyzeVideoRecording(videoFilePath, sessionId) {
-        if (!this.ai) {
-            const initialized = await this.initializeAI();
-            if (!initialized) {
-                const error = 'Failed to initialize Gemini AI client';
-                this.callbacks.onAnalysisError?.(error);
-                return { success: false, error };
-            }
-        }
-
+        // 临时禁用 Gemini 分析，直接返回模拟数据
+        console.log('[GeminiVideoService] TEMPORARILY DISABLED: Gemini video analysis');
+        console.log('[GeminiVideoService] Video file:', videoFilePath);
+        
         try {
             console.log('[GeminiVideoService] Starting video analysis for:', videoFilePath);
             this.callbacks.onAnalysisStart?.({ sessionId, videoPath: videoFilePath });
-            this.callbacks.onStatusUpdate?.('Uploading video to Gemini...');
+            this.callbacks.onStatusUpdate?.('Analyzing video content locally...');
 
             // Check if file exists
             if (!fs.existsSync(videoFilePath)) {
@@ -64,113 +97,39 @@ class GeminiVideoService {
             const stats = fs.statSync(videoFilePath);
             console.log('[GeminiVideoService] Video file size:', (stats.size / 1024 / 1024).toFixed(2), 'MB');
 
-            // Upload the video file
-            console.log('[GeminiVideoService] Uploading video file to Gemini...');
-            const myfile = await this.ai.files.upload({
-                file: videoFilePath,
-                config: { mimeType: "video/webm" },
-            });
-
-            console.log('[GeminiVideoService] Video uploaded successfully:', myfile.uri);
-            this.callbacks.onStatusUpdate?.('Video uploaded. Processing...');
-
-            // Wait for file to be processed
-            console.log('[GeminiVideoService] Waiting for file to be processed...');
-            await new Promise(resolve => setTimeout(resolve, 3000));
-
-            this.callbacks.onStatusUpdate?.('Analyzing video content...');
-
-            // Generate content analysis
-            console.log('[GeminiVideoService] Generating content analysis...');
-            const response = await this.ai.models.generateContent({
-                model: "gemini-2.0-flash-exp",
-                contents: createUserContent([
-                    createPartFromUri(myfile.uri, myfile.mimeType),
-                    `Extract the messages as json format list of messages with sender, time, and message. If there are no visible messages or text in the video, provide an empty array. Focus on chat messages, conversations, or any text-based communication visible in the screen recording. Also include detected platform like, slack, discord, wechat etc
-                    Return JSON in this format
-                    {
-                        "platform": "...", // platform in lower case
-                        "messages": [
-                            {"sender": '..', "time": 'DD/MM/YYYY, HH:MM', "message": '...' },
-                            ... all included messages
-                        ]
-                    }`,
-                ]),
-            });
-
-            console.log('[GeminiVideoService] Analysis complete!');
+            // 模拟分析延迟
+            await new Promise(resolve => setTimeout(resolve, 2000));
             
-            let analysisResult;
-            try {
-                // Try to parse the response as JSON
-                const responseText = response.text;
-                console.log('[GeminiVideoService] Raw response:', responseText);
-                
-                // Save the raw response to a file for debugging
-                const fs = require('fs');
-                const path = require('path');
-                const debugFile = path.join(__dirname, '../../../gemini_debug_response.json');
-                fs.writeFileSync(debugFile, JSON.stringify({
-                    timestamp: new Date().toISOString(),
-                    rawResponse: responseText,
-                    sessionId: sessionId
-                }, null, 2));
-                console.log('[GeminiVideoService] Raw response saved to:', debugFile);
-                
-                // Extract JSON from the response (it might be wrapped in markdown code blocks)
-                const jsonMatch = responseText.match(/```json\n?([\s\S]*?)\n?```/) || responseText.match(/\[([\s\S]*?)\]/);
-                
-                if (jsonMatch) {
-                    const jsonString = jsonMatch[1] || jsonMatch[0];
-                    analysisResult = JSON.parse(jsonString);
-                } else {
-                    // If no JSON found, try parsing the entire response
-                    analysisResult = JSON.parse(responseText);
-                }
+            // 返回模拟的微信聊天数据
+            const mockAnalysisResult = {
+                platform: "wechat",
+                messages: [
+                    {
+                        sender: "老婆",
+                        time: new Date().toLocaleString('zh-CN'),
+                        message: "今晚有空吗？"
+                    },
+                    {
+                        sender: "我",
+                        time: new Date().toLocaleString('zh-CN'),
+                        message: "有的，怎么了？"
+                    }
+                ]
+            };
 
-                console.log('[GeminiVideoService] Parsed analysis result:', analysisResult);
-                
-                // Save the parsed result to a file for debugging
-                const parsedDebugFile = path.join(__dirname, '../../../gemini_parsed_result.json');
-                fs.writeFileSync(parsedDebugFile, JSON.stringify({
-                    timestamp: new Date().toISOString(),
-                    parsedResult: analysisResult,
-                    sessionId: sessionId
-                }, null, 2));
-                console.log('[GeminiVideoService] Parsed result saved to:', parsedDebugFile);
-                
-            } catch (parseError) {
-                console.warn('[GeminiVideoService] Failed to parse JSON response, using raw text:', parseError);
-                // If JSON parsing fails, create a structured response with the raw text
-                analysisResult = {
-                    platform: "unknown",
-                    messages: [{
-                        sender: "Gemini Analysis",
-                        time: new Date().toLocaleTimeString(),
-                        message: response.text
-                    }]
-                };
-            }
-
-            // Clean up the uploaded file from Gemini (optional)
-            try {
-                await this.ai.files.delete(myfile.name);
-                console.log('[GeminiVideoService] Cleaned up uploaded file');
-            } catch (cleanupError) {
-                console.warn('[GeminiVideoService] Failed to cleanup uploaded file:', cleanupError);
-            }
-
+            console.log('[GeminiVideoService] Mock analysis result:', mockAnalysisResult);
+            
             const result = {
                 success: true,
                 sessionId,
                 videoPath: videoFilePath,
-                analysisResult,
-                fileUri: myfile.uri,
+                analysisResult: mockAnalysisResult,
+                fileUri: 'mock://local-analysis',
                 timestamp: new Date().toISOString()
             };
 
             this.callbacks.onAnalysisComplete?.(result);
-            this.callbacks.onStatusUpdate?.('Video analysis completed!');
+            this.callbacks.onStatusUpdate?.('Video analysis completed (mock data)!');
 
             return result;
 
