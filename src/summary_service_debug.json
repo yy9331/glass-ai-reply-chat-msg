@@ -1,35 +1,16 @@
 {
-  "timestamp": "2025-09-13T02:32:51.190Z",
+  "timestamp": "2025-09-13T10:28:56.785Z",
   "receivedData": {
     "type": "gemini_video_analysis",
-    "sessionId": "1dc693e4-fe68-47ce-9819-08e23ceb47b8",
-    "timestamp": "2025-09-13T02:32:51.190Z",
+    "sessionId": "0b248699-4593-4bc0-a61d-300f492d9559",
+    "timestamp": "2025-09-13T10:28:56.785Z",
     "data": {
-      "platform": "wechat",
-      "messages": [
-        {
-          "sender": "吕悦莹",
-          "time": "今天 10:32",
-          "message": "早上好，今天有什么安排吗？"
-        },
-        {
-          "sender": "吕悦莹",
-          "time": "今天 10:16",
-          "message": "你今天吃饭了吗"
-        },
-        {
-          "sender": "吕悦莹",
-          "time": "今天 10:15",
-          "message": "你去打球吗"
-        },
-        {
-          "sender": "吕悦莹",
-          "time": "今天 10:14",
-          "message": "你去哪里了"
-        }
-      ]
+      "platform": "unknown",
+      "messages": [],
+      "unreadCount": 0,
+      "timestamp": "2025-09-13T10:28:56.784Z"
     },
-    "videoPath": "/Users/ziyouzhiyi/Movies/Glass Recordings/glass-recording-2025-09-13T02-32-37-604Z.webm"
+    "videoPath": "/Users/ziyouzhiyi/Movies/Glass Recordings/glass-recording-2025-09-13T10-28-37-609Z.webm"
   },
   "dataType": "object",
   "dataKeys": [
@@ -41,6 +22,8 @@
   ],
   "dataDataKeys": [
     "platform",
-    "messages"
+    "messages",
+    "unreadCount",
+    "timestamp"
   ]
 }

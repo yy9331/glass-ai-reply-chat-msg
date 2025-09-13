@@ -29,6 +29,7 @@ const modelStateService = require('./features/common/services/modelStateService'
 const featureBridge = require('./bridge/featureBridge');
 const windowBridge = require('./bridge/windowBridge');
 const UnreadMessageService = require('./features/unreadMessages/unreadMessageService');
+const ScreenMonitoringService = require('./features/monitoring/screenMonitoringService');
 
 // Global variables
 const eventBridge = new EventEmitter();
@@ -37,6 +38,7 @@ let isShuttingDown = false; // Flag to prevent infinite shutdown loop
 
 // Initialize services
 let unreadMessageService = null;
+let screenMonitoringService = null;
 
 //////// after_modelStateService ////////
 global.modelStateService = modelStateService;
@@ -225,6 +227,16 @@ app.whenReady().then(async () => {
         setupUnreadMessageHandlers();
         console.log('[index.js] Unread message service initialized');
 
+        // Initialize screen monitoring service
+        try {
+            screenMonitoringService = new ScreenMonitoringService();
+            setupScreenMonitoringHandlers();
+            console.log('[index.js] Screen monitoring service initialized');
+        } catch (error) {
+            console.error('[index.js] Failed to initialize screen monitoring service:', error);
+            screenMonitoringService = null;
+        }
+
         // Initialize Ollama models in database
         await ollamaModelRepository.initializeDefaultModels();
 
@@ -390,6 +402,62 @@ function setupUnreadMessageHandlers() {
             windowPool.forEach(window => {
                 if (window && !window.isDestroyed()) {
                     window.webContents.send('unread-messages:marked-replied', data);
+                }
+            });
+        });
+    }
+}
+
+function setupScreenMonitoringHandlers() {
+    // IPC handlers for screen monitoring
+    ipcMain.handle('start-screen-monitoring', async (event, options) => {
+        try {
+            if (screenMonitoringService && !screenMonitoringService.isMonitoring) {
+                await screenMonitoringService.startMonitoring(options);
+                return { success: true, message: 'Screen monitoring started' };
+            }
+            return { success: false, message: 'Screen monitoring already running or not available' };
+        } catch (error) {
+            console.error('[index.js] Failed to start screen monitoring:', error);
+            return { success: false, message: error.message };
+        }
+    });
+
+    ipcMain.handle('stop-screen-monitoring', async (event) => {
+        try {
+            if (screenMonitoringService) {
+                screenMonitoringService.stopMonitoring();
+                return { success: true, message: 'Screen monitoring stopped' };
+            }
+            return { success: false, message: 'Screen monitoring service not available' };
+        } catch (error) {
+            console.error('[index.js] Failed to stop screen monitoring:', error);
+            return { success: false, message: error.message };
+        }
+    });
+
+    ipcMain.handle('get-monitoring-status', async (event) => {
+        try {
+            if (screenMonitoringService) {
+                return { success: true, status: screenMonitoringService.getStatus() };
+            }
+            return { success: false, message: 'Screen monitoring service not available' };
+        } catch (error) {
+            console.error('[index.js] Failed to get monitoring status:', error);
+            return { success: false, message: error.message };
+        }
+    });
+
+    // Listen for unread message changes from monitoring service
+    if (screenMonitoringService) {
+        screenMonitoringService.on('unreadChanged', (data) => {
+            console.log('[index.js] Unread messages detected:', data);
+            
+            // Send to all renderer windows
+            const { windowPool } = require('./window/windowManager');
+            windowPool.forEach(window => {
+                if (window && !window.isDestroyed()) {
+                    window.webContents.send('unread-messages-updated', data);
                 }
             });
         });

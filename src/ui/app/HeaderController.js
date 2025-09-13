@@ -1,4 +1,4 @@
-import './MainHeader.js';
+import { MainHeader } from './MainHeader.js';
 import './ApiKeyHeader.js';
 import './PermissionHeader.js';
 import './WelcomeHeader.js';
@@ -60,8 +60,13 @@ class HeaderTransitionManager {
                 };
                 this.headerContainer.appendChild(this.permissionHeader);
             } else {
+                console.log('[HeaderController] Creating main-header element');
                 this.mainHeader = document.createElement('main-header');
                 this.headerContainer.appendChild(this.mainHeader);
+                console.log('[HeaderController] main-header element created and appended');
+                console.log('[HeaderController] main-header element:', this.mainHeader);
+                console.log('[HeaderController] main-header constructor:', this.mainHeader.constructor.name);
+                console.log('[HeaderController] main-header instanceof MainHeader:', this.mainHeader instanceof MainHeader);
                 this.mainHeader.startSlideInAnimation?.();
             }
 
@@ -76,6 +81,7 @@ class HeaderTransitionManager {
         this.handleApiKeyOption = this.handleApiKeyOption.bind(this);
 
         this._bootstrap();
+        
 
         if (window.api) {
             window.api.headerController.onUserStateChanged((event, userState) => {
@@ -122,23 +128,30 @@ class HeaderTransitionManager {
             // Fallback for non-electron environment (testing/web)
             this.ensureHeader('welcome');
         }
+        
     }
 
 
     //////// after_modelStateService ////////
     async handleStateUpdate(userState) {
+        console.log('[HeaderController] handleStateUpdate called with:', userState);
         const isConfigured = await window.api.apiKeyHeader.areProvidersConfigured();
+        console.log('[HeaderController] Providers configured:', isConfigured);
 
         if (isConfigured) {
             // If providers are configured, always check permissions regardless of login state.
             const permissionResult = await this.checkPermissions();
+            console.log('[HeaderController] Permission check result:', permissionResult);
             if (permissionResult.success) {
+                console.log('[HeaderController] Permissions OK, transitioning to main header');
                 this.transitionToMainHeader();
             } else {
+                console.log('[HeaderController] Permissions not OK, transitioning to permission header');
                 this.transitionToPermissionHeader();
             }
         } else {
             // If no providers are configured, show the welcome header to prompt for setup.
+            console.log('[HeaderController] Providers not configured, showing welcome header');
             await this._resizeForWelcome();
             this.ensureHeader('welcome');
         }
@@ -218,10 +231,13 @@ class HeaderTransitionManager {
     }
 
     async transitionToMainHeader(animate = true) {
+        console.log('[HeaderController] transitionToMainHeader called, currentHeaderType:', this.currentHeaderType);
         if (this.currentHeaderType === 'main') {
+            console.log('[HeaderController] Already showing main header, just resizing');
             return this._resizeForMain();
         }
 
+        console.log('[HeaderController] Transitioning to main header');
         await this._resizeForMain();
         this.ensureHeader('main');
     }

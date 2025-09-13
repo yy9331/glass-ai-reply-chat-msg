@@ -311,7 +311,9 @@ class ModelStateService extends EventEmitter {
         }
 
         const existingSettings = await providerSettingsRepository.getByProvider(provider) || {};
-        const newSettings = { ...existingSettings };
+        // 过滤掉不应该直接设置的字段
+        const { is_active_llm, is_active_stt, ...cleanExistingSettings } = existingSettings;
+        const newSettings = { ...cleanExistingSettings };
 
         if (type === 'llm') {
             newSettings.selected_llm_model = modelId;

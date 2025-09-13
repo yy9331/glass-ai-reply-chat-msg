@@ -130,7 +130,14 @@ contextBridge.exposeInMainWorld('api', {
     onGeminiAnalysisComplete: (callback) => ipcRenderer.on('gemini-analysis-complete', callback),
     removeOnGeminiAnalysisComplete: (callback) => ipcRenderer.removeListener('gemini-analysis-complete', callback),
     onGeminiAnalysisError: (callback) => ipcRenderer.on('gemini-analysis-error', callback),
-    removeOnGeminiAnalysisError: (callback) => ipcRenderer.removeListener('gemini-analysis-error', callback)
+    removeOnGeminiAnalysisError: (callback) => ipcRenderer.removeListener('gemini-analysis-error', callback),
+    
+    // Screen Monitoring API
+    startScreenMonitoring: (options) => ipcRenderer.invoke('start-screen-monitoring', options),
+    stopScreenMonitoring: () => ipcRenderer.invoke('stop-screen-monitoring'),
+    getMonitoringStatus: () => ipcRenderer.invoke('get-monitoring-status'),
+    onUnreadMessagesUpdated: (callback) => ipcRenderer.on('unread-messages-updated', callback),
+    removeOnUnreadMessagesUpdated: (callback) => ipcRenderer.removeListener('unread-messages-updated', callback)
   },
 
   // src/ui/app/PermissionHeader.js

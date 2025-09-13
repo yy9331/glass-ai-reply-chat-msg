@@ -1,29 +1,8 @@
 {
-  "timestamp": "2025-09-13T02:32:51.191Z",
+  "timestamp": "2025-09-13T10:28:56.786Z",
   "formattedAnalysis": {
-    "platform": "wechat",
-    "messages": [
-      {
-        "sender": "吕悦莹",
-        "time": "今天 10:32",
-        "message": "早上好，今天有什么安排吗？"
-      },
-      {
-        "sender": "吕悦莹",
-        "time": "今天 10:16",
-        "message": "你今天吃饭了吗"
-      },
-      {
-        "sender": "吕悦莹",
-        "time": "今天 10:15",
-        "message": "你去打球吗"
-      },
-      {
-        "sender": "吕悦莹",
-        "time": "今天 10:14",
-        "message": "你去哪里了"
-      }
-    ]
+    "platform": "unknown",
+    "messages": []
   },
-  "sessionId": "1dc693e4-fe68-47ce-9819-08e23ceb47b8"
+  "sessionId": "0b248699-4593-4bc0-a61d-300f492d9559"
 }

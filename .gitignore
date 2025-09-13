@@ -36,3 +36,5 @@ public/build/
 *.pack
 *.map
 
+src/temp_monitoring
+src/temp_frames

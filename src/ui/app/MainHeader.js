@@ -1,4 +1,5 @@
 import { html, css, LitElement } from '../assets/lit-core-2.7.4.min.js';
+import '../header/UnreadIndicator.js';
 
 // Lazy import to avoid circular dependency
 const getWindowPool = () => {
@@ -19,6 +20,8 @@ export class MainHeader extends LitElement {
         geminiAnalysisComplete: { type: Boolean, state: true },
         geminiResponse: { type: Object, state: true },
         isGeminiAnalyzing: { type: Boolean, state: true },
+        unreadCount: { type: Number, state: true },
+        isMonitoringEnabled: { type: Boolean, state: true },
     };
 
     static styles = css`
@@ -383,6 +386,16 @@ export class MainHeader extends LitElement {
         this.handleMouseUp = this.handleMouseUp.bind(this);
         this.dragState = null;
         this.wasJustDragged = false;
+        this.unreadCount = 0;
+        this.isMonitoringEnabled = false;
+        this.contacts = [];
+        
+        // 监听未读消息更新
+        console.log('[MainHeader] Constructor: Setting up unread message listener');
+        this.setupUnreadMessageListener();
+        // 启动屏幕监控
+        console.log('[MainHeader] Constructor: Starting screen monitoring');
+        this.startScreenMonitoring();
     }
 
     _getListenButtonText(status) {
@@ -757,6 +770,14 @@ export class MainHeader extends LitElement {
                     </div>
                 </div>
 
+                <!-- 未读消息指示器 -->
+                <unread-indicator 
+                    .unreadCount=${this.unreadCount}
+                    .isVisible=${this.isMonitoringEnabled}
+                    .contacts=${this.contacts}
+                    @unread-click=${this._handleUnreadClick}>
+                </unread-indicator>
+
 
                 <div class="header-actions" @click=${() => this._handleToggleAllWindowsVisibility()}>
                     <div class="action-text">
@@ -781,6 +802,125 @@ export class MainHeader extends LitElement {
             </div>
         `;
     }
+
+    /**
+     * 处理未读消息点击
+     */
+    _handleUnreadClick(event) {
+        console.log('[MainHeader] Unread message clicked:', event.detail);
+        
+        // 显示未读消息详情
+        const unreadData = event.detail;
+        let message = `您有 ${unreadData.unreadCount} 条未读消息\n\n`;
+        
+        if (unreadData.contacts && unreadData.contacts.length > 0) {
+            message += '联系人详情：\n';
+            unreadData.contacts.forEach(contact => {
+                message += `• ${contact.name}: ${contact.unreadCount} 条消息\n`;
+            });
+        }
+        
+        alert(message);
+    }
+
+    /**
+     * 更新未读消息数量
+     */
+    updateUnreadCount(data) {
+        if (typeof data === 'number') {
+            this.unreadCount = data;
+        } else if (data && typeof data === 'object') {
+            this.unreadCount = data.totalUnread || 0;
+            this.contacts = data.contacts || [];
+        }
+        this.isMonitoringEnabled = true;
+    }
+
+    /**
+     * 启用/禁用监控
+     */
+    setMonitoringEnabled(enabled) {
+        this.isMonitoringEnabled = enabled;
+        if (!enabled) {
+            this.unreadCount = 0;
+        }
+    }
+
+    /**
+     * 设置未读消息监听器
+     */
+    setupUnreadMessageListener() {
+        // 监听来自主进程的未读消息更新
+        console.log('[MainHeader] setupUnreadMessageListener: window.api =', !!window.api);
+        console.log('[MainHeader] setupUnreadMessageListener: window.api.mainHeader =', !!window.api?.mainHeader);
+        
+        if (window.api && window.api.mainHeader) {
+            console.log('[MainHeader] setupUnreadMessageListener: Setting up listener');
+            window.api.mainHeader.onUnreadMessagesUpdated((event, data) => {
+                console.log('[MainHeader] Received unread messages update:', data);
+                this.updateUnreadCount(data.totalUnread);
+            });
+        } else {
+            console.error('[MainHeader] setupUnreadMessageListener: window.api or window.api.mainHeader not available');
+        }
+    }
+
+    /**
+     * 启动屏幕监控
+     */
+    async startScreenMonitoring() {
+        try {
+            console.log('[MainHeader] startScreenMonitoring: window.api =', !!window.api);
+            console.log('[MainHeader] startScreenMonitoring: window.api.mainHeader =', !!window.api?.mainHeader);
+            console.log('[MainHeader] startScreenMonitoring: window.api.mainHeader.startScreenMonitoring =', !!window.api?.mainHeader?.startScreenMonitoring);
+            
+            if (window.api && window.api.mainHeader && window.api.mainHeader.startScreenMonitoring) {
+                console.log('[MainHeader] startScreenMonitoring: Calling startScreenMonitoring API');
+                const result = await window.api.mainHeader.startScreenMonitoring({
+                    interval: 5000, // 5秒检查一次
+                    windowTitle: '微信'
+                });
+                
+                console.log('[MainHeader] startScreenMonitoring: Result =', result);
+                
+                if (result.success) {
+                    console.log('[MainHeader] Screen monitoring started:', result.message);
+                    this.isMonitoringEnabled = true;
+                } else {
+                    console.error('[MainHeader] Failed to start screen monitoring:', result.message);
+                }
+            } else {
+                console.error('[MainHeader] startScreenMonitoring: Required APIs not available');
+            }
+        } catch (error) {
+            console.error('[MainHeader] Error starting screen monitoring:', error);
+        }
+    }
+
+    /**
+     * 停止屏幕监控
+     */
+    async stopScreenMonitoring() {
+        try {
+            if (window.api && window.api.mainHeader) {
+                const result = await window.api.mainHeader.stopScreenMonitoring();
+                
+                if (result.success) {
+                    console.log('[MainHeader] Screen monitoring stopped:', result.message);
+                    this.isMonitoringEnabled = false;
+                    this.unreadCount = 0;
+                } else {
+                    console.error('[MainHeader] Failed to stop screen monitoring:', result.message);
+                }
+            }
+        } catch (error) {
+            console.error('[MainHeader] Error stopping screen monitoring:', error);
+        }
+    }
+
+    /**
+     * 组件销毁时清理
+     */
 }
 
 customElements.define('main-header', MainHeader);
